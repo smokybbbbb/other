@@ -1,0 +1,93 @@
+<!DOCTYPE html><html lang="th"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Kaleidoscope</title>
+<style>*{margin:0;padding:0}body{background:#000;overflow:hidden}canvas{display:block}.back{position:fixed;top:16px;left:16px;z-index:10;color:#fff;text-decoration:none;font-size:13px;background:rgba(255,255,255,.15);padding:8px 14px;border-radius:20px;font-family:'Noto Sans',sans-serif}
+.controls{position:fixed;bottom:20px;left:50%;transform:translateX(-50%);display:flex;gap:16px;align-items:center;background:rgba(0,0,0,.5);padding:10px 18px;border-radius:24px;font-family:'Noto Sans',sans-serif}
+.controls label{color:rgba(255,255,255,.5);font-size:12px;display:flex;flex-direction:column;gap:4px;align-items:center}
+.btn{background:rgba(255,255,255,.1);border:1px solid rgba(255,255,255,.2);color:#fff;padding:6px 14px;border-radius:16px;cursor:pointer;font-size:12px;font-family:inherit}
+</style>
+</head><body>
+<a class="back" href="../index.html">← กลับ</a>
+<canvas id="c"></canvas>
+<div class="controls">
+  <label>กลีบ<input type="range" id="segs" min="3" max="24" value="8" style="width:70px"></label>
+  <label>ความเร็ว<input type="range" id="spd" min="1" max="10" value="5" style="width:70px"></label>
+  <label>ซับซ้อน<input type="range" id="complex" min="1" max="8" value="4" style="width:70px"></label>
+  <button class="btn" id="capture">📸 บันทึก</button>
+</div>
+<script>
+const c=document.getElementById('c'),ctx=c.getContext('2d');
+let W,H;
+function resize(){W=c.width=innerWidth;H=c.height=innerHeight}resize();
+window.addEventListener('resize',resize);
+
+let t=0;
+const off=document.createElement('canvas'),octx=off.getContext('2d');
+
+function drawSource(t,complex){
+  const R=Math.min(W,H)*.4;
+  octx.clearRect(0,0,off.width,off.height);
+  const cx=off.width/2,cy=off.height/2;
+  for(let layer=0;layer<complex;layer++){
+    const n=3+layer*2;
+    const r=R*(1-layer/complex*.6);
+    const speed=(layer%2===0?1:-1)*(1+layer*.3);
+    for(let i=0;i<n;i++){
+      const a=(i/n)*Math.PI*2+t*speed*.01*(layer+1);
+      const x=cx+Math.cos(a)*r*.8;
+      const y=cy+Math.sin(a)*r*.8;
+      const hue=(t*2+i*30+layer*60)%360;
+      const gr=octx.createRadialGradient(x,y,0,x,y,r*.3+Math.sin(t*.05+i)*r*.1);
+      gr.addColorStop(0,`hsla(${hue},100%,70%,.8)`);
+      gr.addColorStop(1,`hsla(${(hue+60)%360},100%,40%,0)`);
+      octx.beginPath();octx.arc(x,y,r*.3+Math.sin(t*.05+i)*r*.1,0,Math.PI*2);
+      octx.fillStyle=gr;octx.fill();
+    }
+    // lissajous-style curve
+    octx.beginPath();
+    for(let i=0;i<=200;i++){
+      const a=i/200*Math.PI*2;
+      const px=cx+Math.cos(a*(layer+2)+t*.01)*r*.5;
+      const py=cy+Math.sin(a*(layer+3)+t*.013)*r*.5;
+      i===0?octx.moveTo(px,py):octx.lineTo(px,py);
+    }
+    const hue2=(t*3+layer*80)%360;
+    octx.strokeStyle=`hsla(${hue2},100%,70%,.15)`;
+    octx.lineWidth=1.5;octx.stroke();
+  }
+}
+
+function kaleidoscope(segs){
+  const R=Math.min(W,H)*.5;
+  const cx=W/2,cy=H/2;
+  const segAngle=(Math.PI*2)/segs;
+  ctx.save();ctx.translate(cx,cy);
+  for(let i=0;i<segs;i++){
+    ctx.save();ctx.rotate(segAngle*i);
+    ctx.beginPath();
+    ctx.moveTo(0,0);
+    ctx.arc(0,0,R,0,segAngle);
+    ctx.closePath();ctx.clip();
+    ctx.drawImage(off,-off.width/2,-off.height/2);
+    if(i%2===1){ctx.scale(1,-1);ctx.rotate(segAngle);ctx.drawImage(off,-off.width/2,-off.height/2);}
+    ctx.restore();
+  }
+  ctx.restore();
+}
+
+function loop(){
+  const spd=+document.getElementById('spd').value;
+  const segs=+document.getElementById('segs').value;
+  const complex=+document.getElementById('complex').value;
+  t+=spd*.5;
+  const R=Math.min(W,H)*.5;
+  off.width=R*2;off.height=R*2;
+  ctx.fillStyle='rgba(0,0,0,0.15)';ctx.fillRect(0,0,W,H);
+  drawSource(t,complex);
+  kaleidoscope(segs);
+  requestAnimationFrame(loop);
+}
+loop();
+
+document.getElementById('capture').addEventListener('click',()=>{
+  const a=document.createElement('a');a.download='kaleidoscope.png';a.href=c.toDataURL();a.click();
+});
+</script></body></html>

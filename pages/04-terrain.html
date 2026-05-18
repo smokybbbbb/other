@@ -1,0 +1,69 @@
+<!DOCTYPE html><html lang="th"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Noise Terrain</title>
+<style>*{margin:0;padding:0}body{background:#000;overflow:hidden}canvas{display:block}.back{position:fixed;top:16px;left:16px;z-index:10;color:#fff;text-decoration:none;font-size:13px;background:rgba(255,255,255,.15);padding:8px 14px;border-radius:20px}</style>
+</head><body>
+<a class="back" href="../index.html">← กลับ</a>
+<canvas id="c"></canvas>
+<script>
+const c=document.getElementById('c'),ctx=c.getContext('2d');
+let W,H;function resize(){W=c.width=innerWidth;H=c.height=innerHeight}resize();
+window.addEventListener('resize',resize);
+
+// Simplex-like noise using gradient permutation
+function noise(x,y){
+  const X=Math.floor(x)&255,Y=Math.floor(y)&255;
+  x-=Math.floor(x);y-=Math.floor(y);
+  const u=fade(x),v=fade(y);
+  const a=p[X]+Y,b=p[X+1]+Y;
+  return lerp(v,lerp(u,grad(p[a],x,y),grad(p[b],x-1,y)),lerp(u,grad(p[a+1],x,y-1),grad(p[b+1],x-1,y-1)));
+}
+function fade(t){return t*t*t*(t*(t*6-15)+10)}
+function lerp(t,a,b){return a+t*(b-a)}
+function grad(h,x,y){const v=h&3;return(v<2?x:-x)+(v===1||v===2?y:-y)}
+const p=new Uint8Array(512);
+const perm=Array.from({length:256},(_,i)=>i).sort(()=>Math.random()-.5);
+for(let i=0;i<512;i++)p[i]=perm[i&255];
+
+let off=0;
+const COLS=80,ROWS=50;
+
+function getHeight(col,row){
+  return noise(col*.08+off,row*.12)*.5+noise(col*.2+off*.5,row*.3)*.3+noise(col*.4,row*.5)*.2;
+}
+
+function getColor(h){
+  if(h<-.2)return[10,20,80];
+  if(h<0)return[30,60,180];
+  if(h<.1)return[200,180,140];
+  if(h<.4)return[40,120,40];
+  if(h<.7)return[80,80,80];
+  return[220,220,240];
+}
+
+function loop(){
+  ctx.fillStyle='#000';ctx.fillRect(0,0,W,H);
+  off+=.008;
+  const cw=W/COLS,ch=H/ROWS;
+  for(let row=0;row<ROWS;row++){
+    for(let col=0;col<COLS;col++){
+      const h=getHeight(col,row);
+      const [r,g,b]=getColor(h);
+      // Wireframe lines
+      const x=col*cw,y=row*ch+h*80+H*.3;
+      ctx.strokeStyle=`rgb(${r},${g},${b})`;
+      ctx.lineWidth=.8;
+      if(col>0){
+        const ph=getHeight(col-1,row);
+        const px=(col-1)*cw,py=(row)*ch+ph*80+H*.3;
+        ctx.beginPath();ctx.moveTo(px,py);ctx.lineTo(x,y);ctx.stroke();
+      }
+      if(row>0){
+        const ph=getHeight(col,row-1);
+        const py2=(row-1)*ch+ph*80+H*.3;
+        ctx.beginPath();ctx.moveTo(x,py2);ctx.lineTo(x,y);ctx.stroke();
+      }
+    }
+  }
+  requestAnimationFrame(loop);
+}
+loop();
+</script></body></html>

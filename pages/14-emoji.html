@@ -1,0 +1,75 @@
+<!DOCTYPE html><html lang="th"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Emoji Big Bang</title>
+<style>*{margin:0;padding:0}body{background:#fff;overflow:hidden;font-family:'Noto Sans',sans-serif}canvas{display:block}.back{position:fixed;top:16px;left:16px;z-index:10;color:#333;text-decoration:none;font-size:13px;background:rgba(0,0,0,.08);padding:8px 14px;border-radius:20px}.info{position:fixed;bottom:20px;left:50%;transform:translateX(-50%);color:rgba(0,0,0,.4);font-size:12px}.btn-row{position:fixed;top:16px;right:16px;display:flex;gap:8px}.btn{background:rgba(0,0,0,.07);border:none;border-radius:20px;padding:8px 16px;font-family:inherit;font-size:13px;cursor:pointer}</style>
+</head><body>
+<a class="back" href="../index.html">← กลับ</a>
+<div class="btn-row">
+  <button class="btn" id="bang">💥 Big Bang!</button>
+  <button class="btn" id="grav">🌍 Gravity</button>
+</div>
+<canvas id="c"></canvas>
+<div class="info">คลิกระเบิด · ลากเมาส์ดูด</div>
+<script>
+const c=document.getElementById('c'),ctx=c.getContext('2d');
+let W,H;function resize(){W=c.width=innerWidth;H=c.height=innerHeight}resize();
+window.addEventListener('resize',resize);
+
+const EMOJIS='😀😂🥰😎🤩🥳😜🤯🥺😱🤖👾🎃💀🎭🦄🐉🔥💎⚡🌈🌊🍕🍔🍦🎮🎲🎸🏆💫✨🌟💥❤️🧨🎉🎊🪄🎯'.split('');
+const gravOn={value:false};
+let mx=W/2,my=H/2;
+document.addEventListener('mousemove',e=>{mx=e.clientX;my=e.clientY});
+document.getElementById('grav').addEventListener('click',function(){gravOn.value=!gravOn.value;this.style.background=gravOn.value?'rgba(0,120,255,.2)':'rgba(0,0,0,.07)'});
+
+const emojis=[];
+class Emoji{
+  constructor(x,y,burst){
+    this.emoji=EMOJIS[Math.floor(Math.random()*EMOJIS.length)];
+    this.x=x;this.y=y;
+    this.size=20+Math.random()*30;
+    const a=Math.random()*Math.PI*2;
+    const s=burst?(Math.random()*15+5):(Math.random()*3+1);
+    this.vx=Math.cos(a)*s;this.vy=Math.sin(a)*s-(burst?0:2);
+    this.rot=Math.random()*Math.PI*2;this.rotV=(Math.random()-.5)*.15;
+    this.life=1;this.decay=.005+Math.random()*.005;
+    this.gravity=burst?0.15:0.1;
+  }
+  update(){
+    if(gravOn.value){
+      const dx=mx-this.x,dy=my-this.y,d=Math.sqrt(dx*dx+dy*dy)+1;
+      this.vx+=dx/d*2;this.vy+=dy/d*2;
+    }
+    this.vy+=this.gravity;this.vx*=.99;this.vy*=.99;
+    this.x+=this.vx;this.y+=this.vy;
+    this.rot+=this.rotV;this.life-=this.decay;
+    if(this.y>H+50)this.life=0;
+  }
+  draw(){
+    ctx.save();ctx.globalAlpha=this.life;
+    ctx.translate(this.x,this.y);ctx.rotate(this.rot);
+    ctx.font=`${this.size}px serif`;ctx.textAlign='center';ctx.textBaseline='middle';
+    ctx.fillText(this.emoji,0,0);ctx.restore();
+  }
+}
+
+function bang(x,y,n=60){
+  for(let i=0;i<n;i++)emojis.push(new Emoji(x,y,true));
+}
+
+document.addEventListener('click',e=>{
+  if(e.target.tagName==='BUTTON'||e.target.closest('.back'))return;
+  bang(e.clientX,e.clientY,50);
+});
+document.getElementById('bang').addEventListener('click',()=>bang(W/2,H/2,100));
+
+// Initial burst
+bang(W/2,H/2,60);
+
+function loop(){
+  ctx.clearRect(0,0,W,H);
+  for(let i=emojis.length-1;i>=0;i--){
+    emojis[i].update();emojis[i].draw();
+    if(emojis[i].life<=0)emojis.splice(i,1);
+  }
+  requestAnimationFrame(loop);
+}
+loop();
+</script></body></html>

@@ -1,0 +1,70 @@
+<!DOCTYPE html><html lang="th"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Neon Sign</title>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans:wght@700&display=swap" rel="stylesheet">
+<style>*{margin:0;padding:0;box-sizing:border-box}
+body{background:#1a0a00;min-height:100vh;display:flex;flex-direction:column;align-items:center;justify-content:center;font-family:'Noto Sans',sans-serif;
+background-image:repeating-linear-gradient(0deg,rgba(0,0,0,.3) 0px,rgba(0,0,0,.3) 1px,transparent 1px,transparent 40px),repeating-linear-gradient(90deg,rgba(0,0,0,.3) 0px,rgba(0,0,0,.3) 1px,transparent 1px,transparent 40px)}
+.back{position:fixed;top:16px;left:16px;z-index:10;color:#fff;text-decoration:none;font-size:13px;background:rgba(255,255,255,.15);padding:8px 14px;border-radius:20px}
+.sign{font-size:clamp(40px,10vw,100px);font-weight:700;letter-spacing:6px;padding:40px 60px;border:4px solid var(--nc);border-radius:12px;text-align:center;min-width:60vw;word-break:break-word;transition:.3s;--nc:#ff0040}
+.sign.on{color:var(--nc);text-shadow:0 0 10px var(--nc),0 0 30px var(--nc),0 0 60px var(--nc),0 0 100px var(--nc);box-shadow:0 0 15px var(--nc),inset 0 0 15px rgba(255,255,255,.05)}
+.sign.off{color:rgba(255,255,255,.15);text-shadow:none;box-shadow:none}
+.controls{display:flex;flex-direction:column;align-items:center;gap:16px;margin-top:30px;width:100%}
+input[type=text]{background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.2);color:#fff;font-size:18px;font-family:inherit;padding:10px 20px;border-radius:8px;text-align:center;outline:none;width:80vw;max-width:500px}
+.colors{display:flex;gap:12px}
+.cl{width:32px;height:32px;border-radius:50%;cursor:pointer;border:3px solid transparent;transition:.2s}
+.cl.active{border-color:#fff;transform:scale(1.2)}
+.btn{background:rgba(255,255,255,.1);border:1px solid rgba(255,255,255,.3);color:#fff;padding:10px 24px;border-radius:20px;font-family:inherit;cursor:pointer;font-size:14px}
+</style>
+</head><body>
+<a class="back" href="../index.html">← กลับ</a>
+<div class="sign on" id="sign">NEON</div>
+<div class="controls">
+  <input type="text" id="inp" value="NEON" maxlength="15" placeholder="พิมพ์ข้อความ">
+  <div class="colors">
+    <div class="cl active" style="background:#ff0040" data-c="#ff0040"></div>
+    <div class="cl" style="background:#00cfff" data-c="#00cfff"></div>
+    <div class="cl" style="background:#39ff14" data-c="#39ff14"></div>
+    <div class="cl" style="background:#ff6600" data-c="#ff6600"></div>
+    <div class="cl" style="background:#ff00ff" data-c="#ff00ff"></div>
+    <div class="cl" style="background:#ffffff" data-c="#ffffff"></div>
+  </div>
+  <button class="btn" id="save">💾 บันทึกภาพ</button>
+</div>
+<script>
+const sign=document.getElementById('sign'),inp=document.getElementById('inp');
+let color='#ff0040';
+inp.addEventListener('input',()=>sign.textContent=inp.value||'NEON');
+
+document.querySelectorAll('.cl').forEach(el=>{
+  el.addEventListener('click',()=>{
+    document.querySelectorAll('.cl').forEach(c=>c.classList.remove('active'));
+    el.classList.add('active');color=el.dataset.c;
+    sign.style.setProperty('--nc',color);
+  });
+});
+
+// Flicker effect
+let flickerTimer;
+function flicker(){
+  const delay=Math.random()*5000+2000;
+  flickerTimer=setTimeout(()=>{
+    const times=Math.floor(Math.random()*3)+1;
+    let i=0;
+    const f=setInterval(()=>{
+      sign.classList.toggle('on');sign.classList.toggle('off');
+      if(++i>=times*2){clearInterval(f);sign.classList.add('on');sign.classList.remove('off');flicker()}
+    },80+Math.random()*60);
+  },delay);
+}
+flicker();
+
+document.getElementById('save').addEventListener('click',()=>{
+  const c=document.createElement('canvas');c.width=sign.offsetWidth+40;c.height=sign.offsetHeight+40;
+  const ctx=c.getContext('2d');
+  ctx.fillStyle='#1a0a00';ctx.fillRect(0,0,c.width,c.height);
+  ctx.font=`bold ${parseInt(getComputedStyle(sign).fontSize)}px 'Noto Sans',sans-serif`;
+  ctx.fillStyle=color;ctx.textAlign='center';ctx.textBaseline='middle';
+  ctx.shadowColor=color;ctx.shadowBlur=30;
+  ctx.fillText(sign.textContent,c.width/2,c.height/2);
+  const a=document.createElement('a');a.download='neon.png';a.href=c.toDataURL();a.click();
+});
+</script></body></html>

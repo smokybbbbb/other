@@ -1,0 +1,63 @@
+<!DOCTYPE html><html lang="th"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Glitch Art</title>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans:wght@700&display=swap" rel="stylesheet">
+<style>*{margin:0;padding:0;box-sizing:border-box}body{background:#0a0a0a;min-height:100vh;display:flex;flex-direction:column;align-items:center;justify-content:center;font-family:'Noto Sans',sans-serif;overflow:hidden}.back{position:fixed;top:16px;left:16px;z-index:10;color:#fff;text-decoration:none;font-size:13px;background:rgba(255,255,255,.15);padding:8px 14px;border-radius:20px}
+.display{position:relative;margin:20px 0}
+.glitch{font-size:clamp(40px,8vw,90px);font-weight:700;color:#fff;text-transform:uppercase;letter-spacing:4px;position:relative;user-select:none}
+.glitch::before,.glitch::after{content:attr(data-text);position:absolute;top:0;left:0;width:100%}
+.glitch::before{color:#ff0040;animation:gb 2s infinite;clip-path:polygon(0 0,100% 0,100% 33%,0 33%)}
+.glitch::after{color:#00ffff;animation:ga 2s infinite;clip-path:polygon(0 67%,100% 67%,100% 100%,0 100%)}
+@keyframes ga{0%,100%{transform:translate(-2px,0)}25%{transform:translate(2px,3px)}50%{transform:translate(-1px,-2px)}75%{transform:translate(3px,1px)}}
+@keyframes gb{0%,100%{transform:translate(2px,0)}25%{transform:translate(-2px,-2px)}50%{transform:translate(2px,2px)}75%{transform:translate(-1px,1px)}}
+input{background:transparent;border:none;border-bottom:2px solid rgba(255,255,255,.3);color:#fff;font-size:24px;font-family:inherit;text-align:center;padding:8px 16px;outline:none;width:80vw;max-width:600px;margin:20px 0}
+input::placeholder{color:rgba(255,255,255,.2)}
+.sliders{display:flex;gap:30px;margin-top:20px}
+.sliders label{color:rgba(255,255,255,.5);font-size:12px;display:flex;flex-direction:column;gap:6px;align-items:center}
+canvas{position:absolute;top:0;left:0;pointer-events:none;opacity:.4}
+</style>
+</head><body>
+<a class="back" href="../index.html">← กลับ</a>
+<div class="display" id="display">
+  <div class="glitch" id="gt" data-text="GLITCH">GLITCH</div>
+</div>
+<input id="inp" placeholder="พิมพ์ข้อความ..." maxlength="20" value="GLITCH">
+<div class="sliders">
+  <label>ความเข้ม<input type="range" id="intensity" min="0" max="10" value="5"></label>
+  <label>ความเร็ว<input type="range" id="spd" min="1" max="10" value="5"></label>
+</div>
+<script>
+const gt=document.getElementById('gt'),inp=document.getElementById('inp');
+inp.addEventListener('input',()=>{const v=inp.value||'GLITCH';gt.textContent=v;gt.dataset.text=v});
+
+const display=document.getElementById('display');
+const c=document.createElement('canvas');display.appendChild(c);
+const ctx=c.getContext('2d');
+
+function glitchEffect(){
+  const r=display.getBoundingClientRect();
+  c.width=r.width||400;c.height=r.height||120;
+  const intensity=parseInt(document.getElementById('intensity').value);
+  if(intensity===0)return;
+  const lines=Math.floor(Math.random()*intensity*3);
+  for(let i=0;i<lines;i++){
+    const y=Math.random()*c.height;
+    const h=Math.random()*20+2;
+    const shift=(Math.random()-.5)*intensity*20;
+    ctx.clearRect(0,y,c.width,h);
+    const img=ctx.getImageData(0,y,c.width,h);
+    ctx.putImageData(img,shift,y);
+    ctx.fillStyle=`rgba(${Math.random()>0.5?255:0},0,${Math.random()>0.5?255:0},.${Math.random()*.3})`;
+    ctx.fillRect(0,y,c.width*Math.random(),h);
+  }
+  // scanlines
+  ctx.fillStyle='rgba(0,0,0,.03)';
+  for(let y=0;y<c.height;y+=4){ctx.fillRect(0,y,c.width,2)}
+}
+
+function loop(){
+  const spd=parseInt(document.getElementById('spd').value);
+  ctx.clearRect(0,0,c.width,c.height);
+  if(Math.random()<spd*.05) glitchEffect();
+  setTimeout(()=>requestAnimationFrame(loop),16);
+}
+loop();
+</script></body></html>

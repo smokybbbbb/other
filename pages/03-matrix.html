@@ -1,0 +1,51 @@
+<!DOCTYPE html><html lang="th"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Matrix Rain</title>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans:wght@400&display=swap" rel="stylesheet">
+<style>*{margin:0;padding:0}body{background:#000;overflow:hidden;font-family:'Noto Sans',sans-serif}canvas{display:block}.back{position:fixed;top:16px;left:16px;z-index:10;color:#0f0;text-decoration:none;font-size:13px;background:rgba(0,255,0,.1);padding:8px 14px;border-radius:20px}.ui{position:fixed;bottom:20px;left:50%;transform:translateX(-50%);display:flex;gap:12px;align-items:center}.ui label{color:rgba(255,255,255,.5);font-size:12px}.ui input[type=range]{width:100px}.tip{position:fixed;top:60px;left:50%;transform:translateX(-50%);color:rgba(255,255,255,.4);font-size:12px;text-align:center}</style>
+</head><body>
+<a class="back" href="../index.html">← กลับ</a>
+<div class="tip">คลิกเพื่อเปลี่ยนสี</div>
+<canvas id="c"></canvas>
+<div class="ui">
+  <label>ความเร็ว</label>
+  <input type="range" id="spd" min="1" max="10" value="4">
+</div>
+<script>
+const c=document.getElementById('c'),ctx=c.getContext('2d');
+const chars='アイウエオカキクケコサシスセソタチツテトナニヌネノハヒフヘホ0123456789กขคงจฉชซญฐฑฒณดตถทธนบปผฝพฟภมยรลวศษสหอฮ'.split('');
+let W,H,cols,drops=[],theme=0,speed=4;
+const themes=[
+  {fg:'#00ff41',bright:'#ffffff',bg:'rgba(0,0,0,.05)'},
+  {fg:'#0080ff',bright:'#00ffff',bg:'rgba(0,0,20,.05)'},
+  {fg:'#ff00aa',bright:'#ffffff',bg:'rgba(10,0,10,.05)'},
+  {fg:'#ffd700',bright:'#fff8dc',bg:'rgba(10,8,0,.05)'},
+  {fg:'rainbow',bright:'#fff',bg:'rgba(0,0,0,.05)'},
+];
+
+function resize(){
+  W=c.width=innerWidth;H=c.height=innerHeight;
+  cols=Math.floor(W/16);
+  drops=Array.from({length:cols},()=>Math.random()*-100);
+}
+resize();window.addEventListener('resize',resize);
+document.getElementById('spd').addEventListener('input',e=>speed=+e.target.value);
+c.addEventListener('click',()=>theme=(theme+1)%themes.length);
+
+function loop(){
+  const t=themes[theme];
+  ctx.fillStyle=t.bg;ctx.fillRect(0,0,W,H);
+  ctx.font='14px monospace';
+  drops.forEach((y,i)=>{
+    const ch=chars[Math.floor(Math.random()*chars.length)];
+    const x=i*16;
+    let color=t.fg;
+    if(t.fg==='rainbow') color=`hsl(${(i*7+Date.now()*.05)%360},100%,60%)`;
+    ctx.fillStyle=color;ctx.fillText(ch,x,y);
+    // bright head
+    if(Math.random()>.9){ctx.fillStyle=t.bright;ctx.fillText(ch,x,y);}
+    if(y>H&&Math.random()>.97) drops[i]=0;
+    drops[i]+=speed*2;
+  });
+  setTimeout(()=>requestAnimationFrame(loop),1000/60);
+}
+loop();
+</script></body></html>

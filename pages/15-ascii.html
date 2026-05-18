@@ -1,0 +1,95 @@
+<!DOCTYPE html><html lang="th"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>ASCII Camera</title>
+<style>*{margin:0;padding:0;box-sizing:border-box}body{background:#000;overflow:hidden;font-family:monospace}
+canvas{display:none}
+#ascii{position:fixed;top:0;left:0;width:100%;height:100%;font-size:10px;line-height:1;color:#0f0;white-space:pre;overflow:hidden;padding:4px}
+.back{position:fixed;top:16px;left:16px;z-index:10;color:#0f0;text-decoration:none;font-size:13px;background:rgba(0,255,0,.1);padding:8px 14px;border-radius:20px;font-family:'Noto Sans',sans-serif}
+.controls{position:fixed;bottom:20px;left:50%;transform:translateX(-50%);display:flex;gap:10px;align-items:center}
+.btn{background:rgba(0,255,0,.1);border:1px solid rgba(0,255,0,.3);color:#0f0;padding:8px 16px;border-radius:20px;font-family:monospace;cursor:pointer;font-size:13px}
+select{background:#000;border:1px solid rgba(0,255,0,.3);color:#0f0;padding:8px;border-radius:8px;font-family:monospace}
+#status{color:rgba(0,255,0,.5);font-family:monospace;font-size:12px}
+</style>
+</head><body>
+<a class="back" href="../index.html">← กลับ</a>
+<div id="ascii">กำลังเปิดกล้อง...</div>
+<canvas id="c"></canvas>
+<div class="controls">
+  <button class="btn" id="start">📷 เปิดกล้อง</button>
+  <select id="palette">
+    <option value="0">Matrix 🟢</option>
+    <option value="1">Amber 🟡</option>
+    <option value="2">White ⚪</option>
+    <option value="3">Color 🌈</option>
+  </select>
+  <span id="status"></span>
+</div>
+<video id="v" autoplay muted playsinline style="display:none"></video>
+<script>
+const ascii=document.getElementById('ascii'),c=document.getElementById('c'),ctx=c.getContext('2d');
+const v=document.getElementById('v'),status=document.getElementById('status');
+const CHARS=' .,:;i1tfLCG08@';
+const PALETTES=[
+  (b)=>`rgb(0,${Math.round(b*2+50)},0)`,
+  (b)=>`rgb(${Math.round(b*1.5+80)},${Math.round(b*.7+30)},0)`,
+  (b)=>`rgb(${b+100},${b+100},${b+100})`,
+  (b,r,g,bl)=>`rgb(${r},${g},${bl})`
+];
+let running=false,pal=0;
+document.getElementById('palette').addEventListener('change',e=>pal=+e.target.value);
+
+function charFor(bright){return CHARS[Math.floor(bright/255*(CHARS.length-1))]}
+
+function render(){
+  if(!running)return;
+  const cols=Math.floor(innerWidth/6);
+  const rows=Math.floor(innerHeight/10);
+  c.width=cols;c.height=rows;
+  ctx.drawImage(v,0,0,cols,rows);
+  const data=ctx.getImageData(0,0,cols,rows).data;
+  let out='';
+  const colorFn=PALETTES[pal];
+  if(pal===3){
+    ascii.style.color='';
+    let spans='';
+    for(let y=0;y<rows;y++){
+      for(let x=0;x<cols;x++){
+        const i=(y*cols+x)*4;
+        const r=data[i],g=data[i+1],b=data[i+2];
+        const bright=(r*.3+g*.59+b*.11);
+        const ch=charFor(bright);
+        spans+=`<span style="color:rgb(${r},${g},${b})">${ch}</span>`;
+      }
+      spans+='\n';
+    }
+    ascii.innerHTML=spans;
+  } else {
+    ascii.style.color=colorFn(128);
+    for(let y=0;y<rows;y++){
+      for(let x=0;x<cols;x++){
+        const i=(y*cols+x)*4;
+        const bright=data[i]*.3+data[i+1]*.59+data[i+2]*.11;
+        out+=charFor(bright);
+      }
+      out+='\n';
+    }
+    ascii.textContent=out;
+  }
+  requestAnimationFrame(render);
+}
+
+document.getElementById('start').addEventListener('click',async()=>{
+  try{
+    const stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:'user'}});
+    v.srcObject=stream;
+    await v.play();
+    running=true;
+    ascii.textContent='';
+    status.textContent='';
+    document.getElementById('start').textContent='⏹ หยุด';
+    document.getElementById('start').onclick=()=>{stream.getTracks().forEach(t=>t.stop());running=false;ascii.textContent='หยุดแล้ว';document.getElementById('start').textContent='📷 เปิดกล้อง';document.getElementById('start').onclick=null;document.getElementById('start').addEventListener('click',arguments.callee)};
+    render();
+  }catch(e){
+    status.textContent='ไม่สามารถเข้าถึงกล้องได้';
+  }
+});
+ascii.textContent='กด "เปิดกล้อง" เพื่อเริ่ม\n\nตัวอย่างรูปลักษณ์:\n\n  .,:;i1tfLCG08@\n  .,:;i1tfLCG08@';
+</script></body></html>

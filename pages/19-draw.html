@@ -1,0 +1,81 @@
+<!DOCTYPE html><html lang="th"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Magic Drawing</title>
+<style>*{margin:0;padding:0;box-sizing:border-box}body{background:#111;overflow:hidden;touch-action:none}
+canvas{display:block;cursor:crosshair}
+.back{position:fixed;top:16px;left:16px;z-index:10;color:#fff;text-decoration:none;font-size:13px;background:rgba(255,255,255,.15);padding:8px 14px;border-radius:20px;font-family:'Noto Sans',sans-serif}
+.toolbar{position:fixed;bottom:20px;left:50%;transform:translateX(-50%);display:flex;gap:10px;align-items:center;background:rgba(255,255,255,.07);padding:10px 16px;border-radius:24px;backdrop-filter:blur(10px)}
+.toolbar label{color:rgba(255,255,255,.5);font-size:11px;font-family:'Noto Sans',sans-serif;display:flex;flex-direction:column;gap:3px;align-items:center}
+.btn{background:rgba(255,255,255,.1);border:1px solid rgba(255,255,255,.2);color:#fff;padding:6px 14px;border-radius:16px;cursor:pointer;font-size:12px;font-family:'Noto Sans',sans-serif;white-space:nowrap}
+.btn.active{background:rgba(255,255,255,.3)}
+select{background:rgba(0,0,0,.5);border:1px solid rgba(255,255,255,.2);color:#fff;padding:4px 8px;border-radius:8px;font-size:12px}
+</style>
+</head><body>
+<a class="back" href="../index.html">← กลับ</a>
+<canvas id="c"></canvas>
+<div class="toolbar">
+  <label>สมมาตร
+    <select id="sym">
+      <option value="1">ไม่มี</option>
+      <option value="2">2x</option>
+      <option value="4" selected>4x</option>
+      <option value="6">6x</option>
+      <option value="8">8x</option>
+      <option value="12">12x</option>
+    </select>
+  </label>
+  <label>ขนาด<input type="range" id="size" min="2" max="30" value="8" style="width:70px"></label>
+  <label>สี
+    <input type="color" id="col" value="#00cfff" style="width:36px;height:24px;border:none;background:none;cursor:pointer;border-radius:4px">
+  </label>
+  <button class="btn" id="rainbow">🌈 Rainbow</button>
+  <button class="btn" id="clear">🗑️ ล้าง</button>
+</div>
+<script>
+const c=document.getElementById('c'),ctx=c.getContext('2d');
+let W,H;
+function resize(){W=c.width=innerWidth;H=c.height=innerHeight;ctx.fillStyle='#111';ctx.fillRect(0,0,W,H)}
+resize();window.addEventListener('resize',resize);
+
+let drawing=false,lx,ly,hue=0,isRainbow=false;
+const rb=document.getElementById('rainbow');
+rb.addEventListener('click',()=>{isRainbow=!isRainbow;rb.classList.toggle('active',isRainbow)});
+document.getElementById('clear').addEventListener('click',()=>{ctx.fillStyle='#111';ctx.fillRect(0,0,W,H)});
+
+function getColor(){
+  if(isRainbow){hue=(hue+2)%360;return`hsl(${hue},100%,65%)`}
+  return document.getElementById('col').value;
+}
+
+function drawAt(x,y,px,py){
+  const sym=+document.getElementById('sym').value;
+  const sz=+document.getElementById('size').value;
+  const col=getColor();
+  const cx=W/2,cy=H/2;
+  ctx.lineWidth=sz;ctx.lineCap='round';ctx.lineJoin='round';
+  ctx.shadowBlur=sz*2;ctx.shadowColor=col;ctx.strokeStyle=col;
+  for(let i=0;i<sym;i++){
+    const angle=(Math.PI*2/sym)*i;
+    ctx.save();ctx.translate(cx,cy);ctx.rotate(angle);
+    ctx.beginPath();ctx.moveTo(px-cx,py-cy);ctx.lineTo(x-cx,y-cy);ctx.stroke();
+    // mirror
+    ctx.scale(-1,1);
+    ctx.beginPath();ctx.moveTo(px-cx,py-cy);ctx.lineTo(x-cx,y-cy);ctx.stroke();
+    ctx.restore();
+  }
+  ctx.shadowBlur=0;
+}
+
+function onMove(x,y){
+  if(!drawing)return;
+  drawAt(x,y,lx,ly);
+  lx=x;ly=y;
+}
+function onStart(x,y){drawing=true;lx=x;ly=y}
+function onEnd(){drawing=false}
+
+c.addEventListener('mousedown',e=>{onStart(e.clientX,e.clientY)});
+c.addEventListener('mousemove',e=>{onMove(e.clientX,e.clientY)});
+c.addEventListener('mouseup',onEnd);
+c.addEventListener('touchstart',e=>{e.preventDefault();const t=e.touches[0];onStart(t.clientX,t.clientY)},{passive:false});
+c.addEventListener('touchmove',e=>{e.preventDefault();const t=e.touches[0];onMove(t.clientX,t.clientY)},{passive:false});
+c.addEventListener('touchend',onEnd);
+</script></body></html>

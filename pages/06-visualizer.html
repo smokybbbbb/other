@@ -1,0 +1,79 @@
+<!DOCTYPE html><html lang="th"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Audio Visualizer</title>
+<style>*{margin:0;padding:0}body{background:#0d0d0d;overflow:hidden;display:flex;align-items:center;justify-content:center;height:100vh;font-family:'Noto Sans',sans-serif}canvas{display:block}.back{position:fixed;top:16px;left:16px;z-index:10;color:#fff;text-decoration:none;font-size:13px;background:rgba(255,255,255,.15);padding:8px 14px;border-radius:20px}.btn{position:fixed;top:50%;left:50%;transform:translate(-50%,-50%);background:rgba(255,255,255,.1);border:1px solid rgba(255,255,255,.3);color:#fff;padding:16px 32px;border-radius:30px;font-size:16px;cursor:pointer;backdrop-filter:blur(8px);z-index:5;transition:.2s}.btn:hover{background:rgba(255,255,255,.2)}.info{position:fixed;bottom:20px;left:50%;transform:translateX(-50%);color:rgba(255,255,255,.4);font-size:12px}</style>
+</head><body>
+<a class="back" href="../index.html">← กลับ</a>
+<canvas id="c"></canvas>
+<button class="btn" id="btn">🎤 เปิดไมโครโฟน</button>
+<div class="info" id="info">กด demo เพื่อดูตัวอย่าง หรือเปิดไมโครโฟน</div>
+<script>
+const c=document.getElementById('c'),ctx=c.getContext('2d'),btn=document.getElementById('btn');
+let W,H;function resize(){W=c.width=innerWidth;H=c.height=innerHeight}resize();
+window.addEventListener('resize',resize);
+
+let analyser=null,dataArr=null,demoMode=false,demoTime=0;
+const BARS=128;
+
+btn.addEventListener('click',async()=>{
+  btn.style.display='none';
+  try{
+    const stream=await navigator.mediaDevices.getUserMedia({audio:true});
+    const actx=new AudioContext();
+    const src=actx.createMediaStreamSource(stream);
+    analyser=actx.createAnalyser();
+    analyser.fftSize=BARS*4;
+    src.connect(analyser);
+    dataArr=new Uint8Array(analyser.frequencyBinCount);
+    document.getElementById('info').textContent='กำลังฟังเสียง...';
+  }catch(e){
+    demoMode=true;
+    document.getElementById('info').textContent='ไม่ได้รับอนุญาต — แสดงโหมด Demo';
+  }
+});
+
+// Add demo button
+const demoBtn=document.createElement('button');
+demoBtn.className='btn';demoBtn.style.top='60%';demoBtn.textContent='▶ Demo Mode';
+demoBtn.addEventListener('click',()=>{demoMode=true;btn.style.display='none';demoBtn.style.display='none'});
+document.body.appendChild(demoBtn);
+
+function getFreqs(){
+  if(analyser){analyser.getByteFrequencyData(dataArr);return Array.from(dataArr.slice(0,BARS))}
+  if(demoMode){
+    demoTime+=.05;
+    return Array.from({length:BARS},(_,i)=>{
+      const f=i/BARS;
+      return(Math.sin(demoTime*2+f*10)*0.3+Math.sin(demoTime*5+f*6)*0.3+Math.sin(demoTime+f*15)*0.2+0.3)*200;
+    });
+  }
+  return new Array(BARS).fill(0);
+}
+
+function loop(){
+  ctx.fillStyle='rgba(13,13,13,.3)';ctx.fillRect(0,0,W,H);
+  const freqs=getFreqs();
+  const cx=W/2,cy=H/2,baseR=Math.min(W,H)*.18;
+
+  for(let i=0;i<BARS;i++){
+    const v=freqs[i]/255;
+    const a1=(i/BARS)*Math.PI*2-Math.PI/2;
+    const a2=((i+1)/BARS)*Math.PI*2-Math.PI/2;
+    const r1=baseR;
+    const r2=baseR+v*Math.min(W,H)*.3;
+    const hue=(i/BARS*360+demoTime*30)%360;
+    ctx.beginPath();
+    ctx.moveTo(cx+Math.cos(a1)*r1,cy+Math.sin(a1)*r1);
+    ctx.lineTo(cx+Math.cos(a1)*r2,cy+Math.sin(a1)*r2);
+    ctx.lineTo(cx+Math.cos(a2)*r2,cy+Math.sin(a2)*r2);
+    ctx.lineTo(cx+Math.cos(a2)*r1,cy+Math.sin(a2)*r1);
+    ctx.closePath();
+    ctx.fillStyle=`hsla(${hue},90%,60%,.9)`;ctx.fill();
+  }
+  // Center glow
+  const g=ctx.createRadialGradient(cx,cy,0,cx,cy,baseR);
+  g.addColorStop(0,`hsla(${(demoTime*30)%360},80%,70%,.4)`);
+  g.addColorStop(1,'transparent');
+  ctx.fillStyle=g;ctx.beginPath();ctx.arc(cx,cy,baseR,0,Math.PI*2);ctx.fill();
+  requestAnimationFrame(loop);
+}
+loop();
+</script></body></html>

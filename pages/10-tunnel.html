@@ -1,0 +1,54 @@
+<!DOCTYPE html><html lang="th"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Infinite Tunnel</title>
+<style>*{margin:0;padding:0}body{background:#000;overflow:hidden}canvas{display:block}.back{position:fixed;top:16px;left:16px;z-index:10;color:#fff;text-decoration:none;font-size:13px;background:rgba(255,255,255,.15);padding:8px 14px;border-radius:20px}.info{position:fixed;bottom:20px;left:50%;transform:translateX(-50%);color:rgba(255,255,255,.3);font-size:12px}</style>
+</head><body>
+<a class="back" href="../index.html">← กลับ</a>
+<canvas id="c"></canvas>
+<div class="info">ขยับเมาส์เพื่อบังคับทิศทาง</div>
+<script>
+const c=document.getElementById('c'),ctx=c.getContext('2d');
+let W,H,mx=0,my=0,offX=0,offY=0;
+function resize(){W=c.width=innerWidth;H=c.height=innerHeight}resize();
+window.addEventListener('resize',resize);
+document.addEventListener('mousemove',e=>{mx=e.clientX-W/2;my=e.clientY-H/2});
+
+let rings=[];let hue=0;
+class Ring{
+  constructor(){this.z=800;this.hue=hue;hue=(hue+3)%360}
+  update(){this.z-=8;if(this.z<20)return false;return true}
+  draw(){
+    const scale=(800-this.z)/800;
+    const r=scale*Math.min(W,H)*.7;
+    const cx=W/2+offX*(1-this.z/800)*3;
+    const cy=H/2+offY*(1-this.z/800)*3;
+    const sides=6+Math.floor(scale*4);
+    ctx.beginPath();
+    for(let i=0;i<=sides;i++){
+      const a=(i/sides)*Math.PI*2+(this.z*.005);
+      const px=cx+Math.cos(a)*r;
+      const py=cy+Math.sin(a)*r*.6;
+      i===0?ctx.moveTo(px,py):ctx.lineTo(px,py);
+    }
+    ctx.strokeStyle=`hsla(${this.hue},100%,60%,${scale*.8})`;
+    ctx.lineWidth=2*scale+.5;
+    ctx.shadowColor=`hsl(${this.hue},100%,60%)`;
+    ctx.shadowBlur=10*scale;
+    ctx.stroke();
+  }
+}
+
+for(let i=0;i<20;i++){const r=new Ring();r.z=i*40;rings.push(r)}
+
+setInterval(()=>rings.push(new Ring()),120);
+
+function loop(){
+  offX+=(mx*.2-offX)*.05;offY+=(my*.1-offY)*.05;
+  ctx.fillStyle='rgba(0,0,0,.3)';ctx.fillRect(0,0,W,H);
+  ctx.save();ctx.shadowBlur=0;
+  rings=rings.filter(r=>r.update());
+  rings.sort((a,b)=>b.z-a.z);
+  rings.forEach(r=>r.draw());
+  ctx.restore();
+  requestAnimationFrame(loop);
+}
+loop();
+</script></body></html>

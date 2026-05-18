@@ -1,0 +1,79 @@
+<!DOCTYPE html><html lang="th"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Physics Playground</title>
+<style>*{margin:0;padding:0}body{background:#f0ede8;overflow:hidden;font-family:'Noto Sans',sans-serif}canvas{display:block;cursor:crosshair}.back{position:fixed;top:16px;left:16px;z-index:10;color:#333;text-decoration:none;font-size:13px;background:rgba(0,0,0,.08);padding:8px 14px;border-radius:20px}.info{position:fixed;bottom:20px;left:50%;transform:translateX(-50%);color:rgba(0,0,0,.4);font-size:12px}.count{position:fixed;top:16px;right:16px;color:#666;font-size:13px}</style>
+</head><body>
+<a class="back" href="../index.html">← กลับ</a>
+<span class="count" id="cnt">0 balls</span>
+<canvas id="c"></canvas>
+<div class="info">คลิกเพื่อสร้างลูกบอล · สูงสุด 80 ลูก</div>
+<script>
+const c=document.getElementById('c'),ctx=c.getContext('2d'),cnt=document.getElementById('cnt');
+let W,H;function resize(){W=c.width=innerWidth;H=c.height=innerHeight}resize();
+window.addEventListener('resize',resize);
+
+const balls=[];const MAX=80;
+const COLORS=['#ff6b6b','#feca57','#48dbfb','#ff9ff3','#54a0ff','#5f27cd','#00d2d3','#ff9f43','#10ac84','#ee5a24'];
+
+class Ball{
+  constructor(x,y){
+    this.x=x;this.y=y;
+    this.r=Math.random()*20+12;
+    this.vx=(Math.random()-.5)*8;
+    this.vy=(Math.random()-.5)*4-3;
+    this.color=COLORS[Math.floor(Math.random()*COLORS.length)];
+    this.restitution=Math.random()*.3+.5;
+    this.friction=.99;
+  }
+  update(){
+    this.vy+=.4; // gravity
+    this.vx*=this.friction;
+    this.x+=this.vx;this.y+=this.vy;
+    // walls
+    if(this.x-this.r<0){this.x=this.r;this.vx*=-this.restitution}
+    if(this.x+this.r>W){this.x=W-this.r;this.vx*=-this.restitution}
+    if(this.y+this.r>H){this.y=H-this.r;this.vy*=-this.restitution;this.vx*=.95}
+    if(this.y-this.r<0){this.y=this.r;this.vy*=-this.restitution}
+  }
+  draw(){
+    const g=ctx.createRadialGradient(this.x-this.r*.3,this.y-this.r*.3,0,this.x,this.y,this.r);
+    g.addColorStop(0,this.color+'ff');g.addColorStop(1,this.color+'88');
+    ctx.beginPath();ctx.arc(this.x,this.y,this.r,0,Math.PI*2);
+    ctx.fillStyle=g;ctx.fill();
+    ctx.strokeStyle='rgba(0,0,0,.1)';ctx.lineWidth=1;ctx.stroke();
+  }
+}
+
+function collide(a,b){
+  const dx=b.x-a.x,dy=b.y-a.y;
+  const dist=Math.sqrt(dx*dx+dy*dy);
+  if(dist>=a.r+b.r||dist===0)return;
+  const nx=dx/dist,ny=dy/dist;
+  const overlap=(a.r+b.r-dist)/2;
+  a.x-=nx*overlap;a.y-=ny*overlap;b.x+=nx*overlap;b.y+=ny*overlap;
+  const dvx=a.vx-b.vx,dvy=a.vy-b.vy;
+  const dot=dvx*nx+dvy*ny;
+  if(dot>0)return;
+  const e=Math.min(a.restitution,b.restitution);
+  const imp=(1+e)*dot/(1/a.r+1/b.r)*.5;
+  a.vx-=imp/a.r*nx;a.vy-=imp/a.r*ny;
+  b.vx+=imp/b.r*nx;b.vy+=imp/b.r*ny;
+}
+
+c.addEventListener('click',e=>{
+  if(balls.length>=MAX)balls.shift();
+  balls.push(new Ball(e.clientX,e.clientY));
+});
+
+function loop(){
+  ctx.clearRect(0,0,W,H);
+  // floor
+  ctx.fillStyle='#e5e0d8';ctx.fillRect(0,H-4,W,4);
+  // update
+  balls.forEach(b=>b.update());
+  // collisions
+  for(let i=0;i<balls.length;i++)for(let j=i+1;j<balls.length;j++)collide(balls[i],balls[j]);
+  balls.forEach(b=>b.draw());
+  cnt.textContent=`${balls.length} balls`;
+  requestAnimationFrame(loop);
+}
+loop();
+</script></body></html>

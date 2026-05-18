@@ -1,0 +1,99 @@
+<!DOCTYPE html><html lang="th"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>DNA Helix</title>
+<style>*{margin:0;padding:0}body{background:#050510;overflow:hidden}canvas{display:block}.back{position:fixed;top:16px;left:16px;z-index:10;color:#fff;text-decoration:none;font-size:13px;background:rgba(255,255,255,.15);padding:8px 14px;border-radius:20px;font-family:'Noto Sans',sans-serif}
+.controls{position:fixed;bottom:20px;left:50%;transform:translateX(-50%);display:flex;gap:16px;font-family:'Noto Sans',sans-serif}
+.controls label{color:rgba(255,255,255,.5);font-size:12px;display:flex;flex-direction:column;gap:4px;align-items:center}
+</style>
+</head><body>
+<a class="back" href="../index.html">← กลับ</a>
+<canvas id="c"></canvas>
+<div class="controls">
+  <label>ความเร็ว<input type="range" id="spd" min="1" max="10" value="4" style="width:80px"></label>
+  <label>ระยะห่าง<input type="range" id="spacing" min="20" max="80" value="40" style="width:80px"></label>
+</div>
+<script>
+const c=document.getElementById('c'),ctx=c.getContext('2d');
+let W,H;function resize(){W=c.width=innerWidth;H=c.height=innerHeight}resize();
+window.addEventListener('resize',resize);
+
+const BASES=['A','T','G','C'];
+const COLORS={A:'#ff6b9d',T:'#00cfff',G:'#39ff14',C:'#ffb347'};
+const PAIRS={A:'T',T:'A',G:'C',C:'G'};
+const PAIR_COL={A:'#00cfff',T:'#ff6b9d',G:'#ffb347',C:'#39ff14'};
+
+let t=0;
+const STRANDS=[];
+const N=40;
+for(let i=0;i<N;i++){STRANDS.push(BASES[Math.floor(Math.random()*4)])}
+
+function loop(){
+  ctx.fillStyle='rgba(5,5,16,0.3)';ctx.fillRect(0,0,W,H);
+  const spd=+document.getElementById('spd').value*.02;
+  const spacing=+document.getElementById('spacing').value;
+  t+=spd;
+
+  const cx=W/2;
+  const amp=Math.min(W*.25,150);
+  const totalH=N*spacing;
+  const startY=(H-totalH)/2;
+
+  for(let i=0;i<N;i++){
+    const y=startY+i*spacing;
+    const phase=i*(Math.PI*2/8)+t;
+    const x1=cx+Math.cos(phase)*amp;
+    const x2=cx+Math.cos(phase+Math.PI)*amp;
+    const z1=Math.sin(phase);
+    const z2=Math.sin(phase+Math.PI);
+
+    const base=STRANDS[i];
+    const pair=PAIRS[base];
+
+    // rung (connecting line)
+    if(Math.abs(z1-z2)<1.2){
+      const a=0.3+Math.abs(z1)*.5;
+      ctx.beginPath();ctx.moveTo(x1,y);ctx.lineTo(x2,y);
+      ctx.strokeStyle=`rgba(255,255,255,${a*.4})`;ctx.lineWidth=1;ctx.stroke();
+    }
+
+    // draw back strand first
+    const drawNode=(x,z,col,label)=>{
+      const r=6+z*3;
+      const alpha=0.4+z*.5;
+      ctx.beginPath();ctx.arc(x,y,Math.max(r,3),0,Math.PI*2);
+      ctx.fillStyle=col+(Math.floor(alpha*255).toString(16).padStart(2,'0'));
+      ctx.shadowColor=col;ctx.shadowBlur=z>0?20:0;
+      ctx.fill();ctx.shadowBlur=0;
+      if(z>0.3){
+        ctx.fillStyle='rgba(0,0,0,.8)';ctx.font=`bold ${8+z*4}px monospace`;
+        ctx.textAlign='center';ctx.textBaseline='middle';
+        ctx.fillText(label,x,y);
+      }
+    };
+
+    if(z1<z2){
+      drawNode(x1,z1+1,COLORS[base],base);
+      drawNode(x2,z2+1,COLORS[pair],pair);
+    } else {
+      drawNode(x2,z2+1,COLORS[pair],pair);
+      drawNode(x1,z1+1,COLORS[base],base);
+    }
+  }
+
+  // draw backbone curves
+  ctx.shadowBlur=0;
+  for(let strand=0;strand<2;strand++){
+    ctx.beginPath();
+    for(let i=0;i<N;i++){
+      const y=startY+i*spacing;
+      const phase=i*(Math.PI*2/8)+t+(strand?Math.PI:0);
+      const x=cx+Math.cos(phase)*amp;
+      const z=Math.sin(phase);
+      if(i===0)ctx.moveTo(x,y);else ctx.lineTo(x,y);
+    }
+    ctx.strokeStyle=strand?'rgba(0,207,255,0.3)':'rgba(255,107,157,0.3)';
+    ctx.lineWidth=3;ctx.stroke();
+  }
+
+  requestAnimationFrame(loop);
+}
+loop();
+</script></body></html>

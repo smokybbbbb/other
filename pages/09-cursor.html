@@ -1,0 +1,64 @@
+<!DOCTYPE html><html lang="th"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Cursor Magic</title>
+<style>*{margin:0;padding:0}body{background:#080c1a;overflow:hidden;cursor:none;font-family:'Noto Sans',sans-serif}canvas{display:block}.back{position:fixed;top:16px;left:16px;z-index:10;color:#fff;text-decoration:none;font-size:13px;background:rgba(255,255,255,.15);padding:8px 14px;border-radius:20px;cursor:auto}.info{position:fixed;bottom:20px;left:50%;transform:translateX(-50%);color:rgba(255,255,255,.3);font-size:12px}</style>
+</head><body>
+<a class="back" href="../index.html">← กลับ</a>
+<canvas id="c"></canvas>
+<div class="info">ขยับเมาส์ · คลิกระเบิดแสง</div>
+<script>
+const c=document.getElementById('c'),ctx=c.getContext('2d');
+let W,H,mx=0,my=0,hue=0;
+function resize(){W=c.width=innerWidth;H=c.height=innerHeight}resize();
+window.addEventListener('resize',resize);
+
+let particles=[];
+class P{
+  constructor(x,y,burst=false){
+    this.x=x;this.y=y;
+    this.hue=(hue+Math.random()*40-20+360)%360;
+    if(burst){
+      const a=Math.random()*Math.PI*2;
+      const s=Math.random()*8+2;
+      this.vx=Math.cos(a)*s;this.vy=Math.sin(a)*s;
+      this.r=Math.random()*4+2;this.life=1;this.decay=.02+Math.random()*.02;
+    }else{
+      this.vx=(Math.random()-.5)*.5;this.vy=(Math.random()-.5)*.5-1;
+      this.r=Math.random()*3+1;this.life=1;this.decay=.03+Math.random()*.03;
+    }
+  }
+  update(){
+    this.x+=this.vx;this.y+=this.vy;this.vy+=.05;
+    this.life-=this.decay;this.r*=.97;
+  }
+  draw(){
+    ctx.save();ctx.globalAlpha=this.life;
+    ctx.beginPath();ctx.arc(this.x,this.y,this.r,0,Math.PI*2);
+    ctx.fillStyle=`hsl(${this.hue},100%,70%)`;
+    ctx.shadowColor=`hsl(${this.hue},100%,70%)`;ctx.shadowBlur=8;
+    ctx.fill();ctx.restore();
+  }
+}
+
+document.addEventListener('mousemove',e=>{
+  mx=e.clientX;my=e.clientY;hue=(hue+2)%360;
+  for(let i=0;i<3;i++) particles.push(new P(mx,my));
+});
+
+document.addEventListener('click',e=>{
+  for(let i=0;i<80;i++) particles.push(new P(e.clientX,e.clientY,true));
+});
+
+function loop(){
+  ctx.fillStyle='rgba(8,12,26,.2)';ctx.fillRect(0,0,W,H);
+  particles=particles.filter(p=>p.life>0);
+  particles.forEach(p=>{p.update();p.draw()});
+  // cursor orb
+  ctx.save();
+  ctx.beginPath();ctx.arc(mx,my,12,0,Math.PI*2);
+  ctx.fillStyle=`hsl(${hue},100%,70%)`;
+  ctx.shadowColor=`hsl(${hue},100%,70%)`;ctx.shadowBlur=20;ctx.fill();
+  ctx.globalAlpha=.3;ctx.beginPath();ctx.arc(mx,my,20,0,Math.PI*2);ctx.fill();
+  ctx.restore();
+  requestAnimationFrame(loop);
+}
+loop();
+</script></body></html>

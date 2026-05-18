@@ -1,0 +1,62 @@
+<!DOCTYPE html><html lang="th"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Fractal Tree</title>
+<style>*{margin:0;padding:0}body{background:#1a0a2e;overflow:hidden;font-family:'Noto Sans',sans-serif}canvas{display:block}.back{position:fixed;top:16px;left:16px;z-index:10;color:#fff;text-decoration:none;font-size:13px;background:rgba(255,255,255,.15);padding:8px 14px;border-radius:20px}.ui{position:fixed;bottom:20px;left:50%;transform:translateX(-50%);display:flex;gap:20px;background:rgba(0,0,0,.4);padding:12px 20px;border-radius:12px;backdrop-filter:blur(8px)}.ui label{color:rgba(255,255,255,.6);font-size:12px;display:flex;flex-direction:column;gap:4px}.ui input{width:90px}</style>
+</head><body>
+<a class="back" href="../index.html">← กลับ</a>
+<canvas id="c"></canvas>
+<div class="ui">
+  <label>มุม <input type="range" id="ang" min="10" max="50" value="25"></label>
+  <label>ความลึก <input type="range" id="dep" min="4" max="12" value="9"></label>
+</div>
+<script>
+const c=document.getElementById('c'),ctx=c.getContext('2d');
+let W,H,wind=0,windDir=1,windTime=0;
+function resize(){W=c.width=innerWidth;H=c.height=innerHeight}resize();
+window.addEventListener('resize',resize);
+
+function branch(x,y,angle,len,depth,maxDepth){
+  if(depth===0||len<2)return;
+  const rad=(angle)*Math.PI/180;
+  const nx=x+Math.cos(rad)*len, ny=y+Math.sin(rad)*len;
+  const t=depth/maxDepth;
+  const w=t*8;
+  // Color: trunk brown → leaf colors
+  const hue=depth===maxDepth?30: depth<3?100+depth*20:Math.random()>0.7?20+depth*10:90+depth*15;
+  const sat=depth<3?60:80;
+  const lgt=depth<3?25+depth*5:45+depth*8;
+  ctx.beginPath();ctx.moveTo(x,y);ctx.lineTo(nx,ny);
+  ctx.strokeStyle=`hsl(${hue},${sat}%,${lgt}%)`;
+  ctx.lineWidth=w;ctx.lineCap='round';ctx.stroke();
+
+  // Leaves at tips
+  if(depth<=2){
+    ctx.beginPath();ctx.arc(nx,ny,Math.random()*4+3,0,Math.PI*2);
+    const lh=[15,30,45,55][Math.floor(Math.random()*4)];
+    ctx.fillStyle=`hsla(${lh},90%,55%,.7)`;ctx.fill();
+  }
+
+  const angDeg=parseFloat(document.getElementById('ang').value);
+  const wSway=wind*(depth/maxDepth)*15;
+  branch(nx,ny,angle-angDeg+wSway,len*.67,depth-1,maxDepth);
+  branch(nx,ny,angle+angDeg+wSway,len*.67,depth-1,maxDepth);
+  if(depth>maxDepth-2) branch(nx,ny,angle+wSway,len*.5,depth-2,maxDepth);
+}
+
+function loop(){
+  windTime+=0.02;wind=Math.sin(windTime)*.3;
+  ctx.clearRect(0,0,W,H);
+  // Sky gradient
+  const g=ctx.createLinearGradient(0,0,0,H);
+  g.addColorStop(0,'#0d0520');g.addColorStop(1,'#2d1050');
+  ctx.fillStyle=g;ctx.fillRect(0,0,W,H);
+  // Stars
+  ctx.fillStyle='rgba(255,255,255,.6)';
+  for(let i=0;i<50;i++){
+    const sx=(i*137)%W,sy=(i*89)%H*.6;
+    ctx.beginPath();ctx.arc(sx,sy,Math.random()*.8+.2,0,Math.PI*2);ctx.fill();
+  }
+  const depth=parseInt(document.getElementById('dep').value);
+  branch(W/2,H,270,H*.22,depth,depth);
+  requestAnimationFrame(loop);
+}
+loop();
+</script></body></html>

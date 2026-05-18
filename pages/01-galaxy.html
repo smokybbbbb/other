@@ -1,0 +1,57 @@
+<!DOCTYPE html><html lang="th"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Particle Galaxy</title>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans:wght@400;600&display=swap" rel="stylesheet">
+<style>*{margin:0;padding:0;box-sizing:border-box}body{background:#000;overflow:hidden;font-family:'Noto Sans',sans-serif}canvas{display:block}.back{position:fixed;top:16px;left:16px;z-index:10;color:#fff;text-decoration:none;font-size:13px;background:rgba(255,255,255,.15);padding:8px 14px;border-radius:20px;backdrop-filter:blur(8px)}.info{position:fixed;bottom:20px;left:50%;transform:translateX(-50%);color:rgba(255,255,255,.5);font-size:12px;text-align:center}</style>
+</head><body>
+<a class="back" href="../index.html">← กลับ</a>
+<canvas id="c"></canvas>
+<div class="info">เลื่อนเมาส์เพื่อดึงดูดอนุภาค · คลิกเพื่อ toggle แรงผลัก/ดึง</div>
+<script>
+const c=document.getElementById('c'),ctx=c.getContext('2d');
+let W,H,particles=[],mouse={x:0,y:0},attract=true,hue=0;
+function resize(){W=c.width=innerWidth;H=c.height=innerHeight}resize();
+window.addEventListener('resize',resize);
+
+class P{
+  constructor(){this.reset()}
+  reset(){
+    const a=Math.random()*Math.PI*2,r=Math.random()*Math.min(W,H)*0.35+20;
+    this.x=W/2+Math.cos(a)*r; this.y=H/2+Math.sin(a)*r;
+    this.vx=(Math.random()-.5)*.5; this.vy=(Math.random()-.5)*.5;
+    this.size=Math.random()*2+.5;
+    this.hue=180+Math.random()*120;
+    this.alpha=Math.random()*.8+.2;
+    this.life=Math.random()*200+100;
+  }
+  update(){
+    const dx=mouse.x-this.x, dy=mouse.y-this.y;
+    const dist=Math.sqrt(dx*dx+dy*dy)||1;
+    const force=Math.min(80/dist,3);
+    const dir=attract?1:-1;
+    this.vx+=dx/dist*force*dir*.03;
+    this.vy+=dy/dist*force*dir*.03;
+    // spiral force
+    this.vx+=-this.vy*.002; this.vy+=this.vx*.002;
+    this.vx*=.98; this.vy*=.98;
+    this.x+=this.vx; this.y+=this.vy;
+    this.life--;
+    if(this.life<0||this.x<0||this.x>W||this.y<0||this.y>H) this.reset();
+  }
+  draw(){
+    ctx.beginPath();ctx.arc(this.x,this.y,this.size,0,Math.PI*2);
+    ctx.fillStyle=`hsla(${this.hue},80%,70%,${this.alpha})`;ctx.fill();
+  }
+}
+
+for(let i=0;i<600;i++) particles.push(new P());
+
+c.addEventListener('mousemove',e=>{mouse.x=e.clientX;mouse.y=e.clientY});
+c.addEventListener('click',()=>attract=!attract);
+
+function loop(){
+  ctx.fillStyle='rgba(0,0,0,.15)';ctx.fillRect(0,0,W,H);
+  particles.forEach(p=>{p.update();p.draw()});
+  requestAnimationFrame(loop);
+}
+mouse.x=W/2; mouse.y=H/2;
+loop();
+</script></body></html>

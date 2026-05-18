@@ -1,0 +1,72 @@
+<!DOCTYPE html><html lang="th"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Fluid Ink</title>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans:wght@400&display=swap" rel="stylesheet">
+<style>*{margin:0;padding:0}body{background:#0a0a0f;overflow:hidden;font-family:'Noto Sans',sans-serif}canvas{display:block}.back{position:fixed;top:16px;left:16px;z-index:10;color:#fff;text-decoration:none;font-size:13px;background:rgba(255,255,255,.15);padding:8px 14px;border-radius:20px}.info{position:fixed;bottom:20px;left:50%;transform:translateX(-50%);color:rgba(255,255,255,.4);font-size:12px}</style>
+</head><body>
+<a class="back" href="../index.html">← กลับ</a>
+<canvas id="c"></canvas>
+<div class="info">คลิกหรือลากเพื่อหยดหมึก</div>
+<script>
+const c=document.getElementById('c'),ctx=c.getContext('2d');
+let W,H;
+function resize(){W=c.width=innerWidth;H=c.height=innerHeight}resize();
+window.addEventListener('resize',resize);
+
+// Simple ink drops with diffusion simulation
+let drops=[];
+let colorIndex=0;
+const colors=['#ff6b6b','#feca57','#48dbfb','#ff9ff3','#54a0ff','#5f27cd','#00d2d3','#ff9f43'];
+
+class Drop{
+  constructor(x,y,color){
+    this.x=x;this.y=y;this.r=0;this.maxR=Math.random()*120+60;
+    this.color=color;this.alpha=0.6;this.growing=true;
+    this.particles=[];
+    for(let i=0;i<30;i++){
+      const a=Math.random()*Math.PI*2,spd=Math.random()*3+1;
+      this.particles.push({x,y,vx:Math.cos(a)*spd,vy:Math.sin(a)*spd,r:Math.random()*8+4,alpha:0.8});
+    }
+  }
+  update(){
+    if(this.growing){this.r+=2;if(this.r>=this.maxR){this.growing=false}}
+    else{this.alpha-=0.002}
+    this.particles.forEach(p=>{
+      p.x+=p.vx;p.y+=p.vy;p.vx*=.95;p.vy*=.95;p.vy+=.05;p.alpha-=.008;p.r*=.99;
+    });
+    this.particles=this.particles.filter(p=>p.alpha>0);
+  }
+  draw(){
+    ctx.save();
+    // Main ink blob
+    const grad=ctx.createRadialGradient(this.x,this.y,0,this.x,this.y,this.r);
+    grad.addColorStop(0,this.color+Math.floor(Math.max(0,this.alpha)*255).toString(16).padStart(2,'0'));
+    grad.addColorStop(1,this.color+'00');
+    ctx.fillStyle=grad;ctx.beginPath();ctx.arc(this.x,this.y,this.r,0,Math.PI*2);ctx.fill();
+    // Splatter particles
+    this.particles.forEach(p=>{
+      ctx.globalAlpha=p.alpha;
+      ctx.fillStyle=this.color;ctx.beginPath();ctx.arc(p.x,p.y,p.r,0,Math.PI*2);ctx.fill();
+    });
+    ctx.restore();
+  }
+  get dead(){return this.alpha<=0 && !this.growing}
+}
+
+let isDown=false;
+function addDrop(e){
+  const x=e.clientX||e.touches[0].clientX,y=e.clientY||e.touches[0].clientY;
+  drops.push(new Drop(x,y,colors[colorIndex%colors.length]));
+  colorIndex++;
+}
+c.addEventListener('mousedown',e=>{isDown=true;addDrop(e)});
+c.addEventListener('mousemove',e=>{if(isDown&&Math.random()>.7)addDrop(e)});
+c.addEventListener('mouseup',()=>isDown=false);
+c.addEventListener('touchstart',e=>{e.preventDefault();addDrop(e)},{passive:false});
+
+function loop(){
+  ctx.fillStyle='rgba(10,10,15,.08)';ctx.fillRect(0,0,W,H);
+  drops.forEach(d=>{d.update();d.draw()});
+  drops=drops.filter(d=>!d.dead);
+  requestAnimationFrame(loop);
+}
+loop();
+</script></body></html>

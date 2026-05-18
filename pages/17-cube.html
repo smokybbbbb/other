@@ -1,0 +1,81 @@
+<!DOCTYPE html><html lang="th"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Infinite Cubes</title>
+<style>*{margin:0;padding:0;box-sizing:border-box}body{background:#0a0a1a;overflow:hidden;font-family:'Noto Sans',sans-serif}
+.scene{width:100vw;height:100vh;perspective:600px;perspective-origin:50% 50%;display:flex;align-items:center;justify-content:center}
+.tunnel{width:100%;height:100%;position:relative;transform-style:preserve-3d}
+.back{position:fixed;top:16px;left:16px;z-index:10;color:#fff;text-decoration:none;font-size:13px;background:rgba(255,255,255,.15);padding:8px 14px;border-radius:20px}
+.info{position:fixed;bottom:20px;left:50%;transform:translateX(-50%);color:rgba(255,255,255,.3);font-size:12px}
+.controls{position:fixed;top:16px;right:16px;display:flex;gap:8px}
+.btn{background:rgba(255,255,255,.1);border:1px solid rgba(255,255,255,.2);color:#fff;padding:6px 14px;border-radius:16px;cursor:pointer;font-size:13px;font-family:inherit}
+</style>
+</head><body>
+<a class="back" href="../index.html">← กลับ</a>
+<div class="controls">
+  <button class="btn" id="faster">⚡ เร็วขึ้น</button>
+  <button class="btn" id="color">🎨 สี</button>
+</div>
+<div class="scene"><div class="tunnel" id="tunnel"></div></div>
+<div class="info">หมุนไม่หยุด</div>
+<script>
+const tunnel=document.getElementById('tunnel');
+const N=20;
+const SIZE=200;
+const SPACING=120;
+const palettes=[
+  i=>`hsl(${i*18},80%,60%)`,
+  i=>`hsl(${200+i*5},90%,${50+i*2}%)`,
+  i=>`hsl(${i*36},100%,50%)`,
+  i=>`hsl(0,0%,${40+i*3}%)`
+];
+let palIdx=0;
+let speed=1;
+
+document.getElementById('faster').addEventListener('click',()=>{speed=speed>=4?1:speed+1});
+document.getElementById('color').addEventListener('click',()=>{palIdx=(palIdx+1)%palettes.length;updateColors()});
+
+const cubes=[];
+for(let i=0;i<N;i++){
+  const cube=document.createElement('div');
+  cube.style.cssText=`position:absolute;width:${SIZE}px;height:${SIZE}px;left:50%;top:50%;margin-left:-${SIZE/2}px;margin-top:-${SIZE/2}px;transform-style:preserve-3d;transform:translateZ(${i*SPACING-N*SPACING/2}px)`;
+  const faces=[
+    `rotateY(0deg) translateZ(${SIZE/2}px)`,
+    `rotateY(180deg) translateZ(${SIZE/2}px)`,
+    `rotateY(90deg) translateZ(${SIZE/2}px)`,
+    `rotateY(-90deg) translateZ(${SIZE/2}px)`,
+    `rotateX(90deg) translateZ(${SIZE/2}px)`,
+    `rotateX(-90deg) translateZ(${SIZE/2}px)`
+  ];
+  faces.forEach(t=>{
+    const f=document.createElement('div');
+    f.style.cssText=`position:absolute;width:${SIZE}px;height:${SIZE}px;border:2px solid rgba(255,255,255,.15);background:transparent;transform:${t}`;
+    cube.appendChild(f);
+  });
+  tunnel.appendChild(cube);
+  cubes.push({el:cube,z:i*SPACING-N*SPACING/2,baseZ:i*SPACING-N*SPACING/2});
+}
+
+function updateColors(){
+  cubes.forEach((cube,i)=>{
+    cube.el.querySelectorAll('div').forEach(f=>{
+      f.style.borderColor=palettes[palIdx](i)+'88';
+    });
+  });
+}
+updateColors();
+
+let t=0;
+function loop(){
+  t+=speed;
+  cubes.forEach((cube,i)=>{
+    const z=((cube.baseZ+t*2)%(N*SPACING))-(N*SPACING/2);
+    const rot=t*.5+i*15;
+    cube.el.style.transform=`translateZ(${z}px) rotateX(${rot}deg) rotateY(${rot*.7}deg)`;
+    const bright=1-(Math.abs(z)/(N*SPACING/2));
+    const col=palettes[palIdx](i);
+    cube.el.querySelectorAll('div').forEach(f=>{
+      f.style.borderColor=col+(Math.floor(bright*180).toString(16).padStart(2,'0'));
+    });
+  });
+  requestAnimationFrame(loop);
+}
+loop();
+</script></body></html>
